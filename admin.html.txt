@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration - DECEMBER</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background:
+    linear-gradient(rgba(0,0,0,.82), rgba(0,0,0,.88)),
+    url("fond-admin.jpg.webp") center/cover fixed;
+  margin: 0;
+  padding: 25px 15px;
+  color: white;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1150px;
+  margin: auto;
+}
+
+h1 {
+  color: #e8ad45;
+  font-size: 32px;
+  margin-bottom: 5px;
+}
+
+h2 {
+  color: #e8ad45;
+}
+
+p {
+  color: #ddd;
+}
+
+.card {
+  background: rgba(20,20,20,.94);
+  border: 1px solid rgba(232,173,69,.35);
+  padding: 25px;
+  border-radius: 16px;
+  margin-bottom: 22px;
+  box-shadow: 0 8px 25px #0008;
+}
+
+input {
+  padding: 14px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 450px;
+  margin: 10px 0;
+  background: #292929;
+  color: white;
+}
+
+button {
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg,#f5c46c,#bd791d);
+  color: #17110a;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+  gap: 15px;
+}
+
+.stat {
+  background: linear-gradient(145deg,#292929,#171717);
+  border: 1px solid #a8752d;
+  padding: 22px;
+  border-radius: 12px;
+}
+
+.stat h3 {
+  color: #e8ad45;
+  font-size: 15px;
+}
+
+.stat strong {
+  font-size: 27px;
+  color: white;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  font-size: 14px;
+  min-width: 650px;
+}
+
+td, th {
+  padding: 13px;
+  border-bottom: 1px solid #444;
+  text-align: left;
+}
+
+th {
+  color: #e8ad45;
+  background: #292929;
+}
+
+tr:hover {
+  background: #292929;
+}
+
+#reader {
+  max-width: 450px;
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+#message, #scanResult {
+  color: #e8ad45;
+  font-weight: bold;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 15px 10px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .card {
+    padding: 17px;
+  }
+}
+</style>
+</head>
+
+</head>
+<body>
+<div class="container">
+
+<h1>Administration</h1>
+<p>Gestion des tickets et des paiements</p>
+
+<div class="card" id="login">
+  <h2>Connexion administrateur</h2>
+  <input type="password" id="password"
+         placeholder="Mot de passe administrateur">
+  <button onclick="connect()">Se connecter</button>
+  <p id="message"></p>
+</div>
+
+<div id="dashboard" hidden>
+
+  <div class="card">
+    <h2>Tableau de bord</h2>
+    <div class="stats">
+      <div class="stat">
+        <h3>Tickets vendus</h3>
+        <strong id="sold">0</strong>
+      </div>
+      <div class="stat">
+        <h3>Tickets en attente</h3>
+        <strong id="pending">0</strong>
+      </div>
+      <div class="stat">
+        <h3>Recettes confirmées</h3>
+        <strong id="revenue">0 FCFA</strong>
+      </div>
+    </div>
+    <button onclick="loadTickets()">Actualiser</button>
+    <button onclick="logout()">Déconnexion</button>
+  </div>
+
+  <div class="card">
+    <h2>Liste des tickets</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Téléphone</th>
+            <th>Code</th>
+            <th>Paiement</th>
+            <th>Statut</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tickets"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Scanner les tickets</h2>
+    <button onclick="startScanner()">Ouvrir la caméra</button>
+    <div id="reader"></div>
+    <p id="scanResult"></p>
+  </div>
+
+</div>
+</div>
+
+<script>
+let adminPassword = "";
+let scanner = null;
+
+function connect() {
+  adminPassword = document.getElementById("password").value;
+  if (!adminPassword) {
+    document.getElementById("message").textContent =
+      "Entre ton mot de passe.";
+    return;
+  }
+
+  loadTickets(true);
+}
+
+async function loadTickets(first = false) {
+  try {
+    const response = await fetch("/api/admin/tickets", {
+      headers: {"x-admin-password": adminPassword}
+    });
+
+    if (!response.ok) throw new Error("Mot de passe incorrect ou accès refusé.");
+
+    const data = await response.json();
+
+    document.getElementById("login").hidden = true;
+    document.getElementById("dashboard").hidden = false;
+
+    const sold = data.filter(t =>
+      t.status === "paid" || t.status === "used"
+    );
+
+    const revenue = sold.reduce((sum, t) =>
+      sum + Number(t.amount), 0
+    );
+
+    document.getElementById("sold").textContent = sold.length;
+    document.getElementById("pending").textContent =
+      data.filter(t => t.status === "pending").length;
+
+    document.getElementById("revenue").textContent =
+      revenue.toLocaleString("fr-FR") + " FCFA";
+
+    const tbody = document.getElementById("tickets");
+    tbody.innerHTML = "";
+
+    data.forEach(t => {
+      const tr = document.createElement("tr");
+
+      [t.name, t.phone, t.code, t.provider, t.status]
+        .forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value || "";
+          tr.appendChild(td);
+        });
+
+      const action = document.createElement("td");
+
+      if (t.status === "pending") {
+        const button = document.createElement("button");
+        button.textContent = "Confirmer";
+        button.onclick = () => confirmPayment(t.id);
+        action.appendChild(button);
+      } else {
+        action.textContent = "-";
+      }
+
+      tr.appendChild(action);
+      tbody.appendChild(tr);
+    });
+
+  } catch (error) {
+    if (first) {
+      document.getElementById("message").textContent = error.message;
+    } else {
+      alert(error.message);
+    }
+  }
+}
+
+async function confirmPayment(id) {
+  if (!confirm("As-tu réellement vérifié le paiement reçu ?")) return;
+
+  const response = await fetch(
+    "/api/admin/tickets/" + encodeURIComponent(id) + "/confirm",
+    {
+      method: "POST",
+      headers: {"x-admin-password": adminPassword}
+    }
+  );
+
+  const result = await response.json();
+  alert(result.message || result.error);
+  loadTickets();
+}
+
+async function startScanner() {
+  if (scanner) return;
+
+  scanner = new Html5Qrcode("reader");
+
+  try {
+    await scanner.start(
+      {facingMode: "environment"},
+      {fps: 10, qrbox: 230},
+      async decoded => {
+        await scanner.stop();
+        scanner = null;
+
+        try {
+          const response = await fetch("/api/scan", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-admin-password": adminPassword
+            },
+            body: JSON.stringify({ticketId: decoded})
+          });
+
+          const result = await response.json();
+
+          document.getElementById("scanResult").textContent =
+            result.valid
+              ? "ENTRÉE AUTORISÉE : " + result.name
+              : "ENTRÉE REFUSÉE : " + result.message;
+
+          loadTickets();
+        } catch (error) {
+          document.getElementById("scanResult").textContent =
+            error.message;
+        }
+      }
+    );
+  } catch (error) {
+    scanner = null;
+    alert("Impossible d'ouvrir la caméra : " + error);
+  }
+}
+
+async function logout() {
+  if (scanner) {
+    await scanner.stop().catch(() => {});
+    scanner = null;
+  }
+
+  adminPassword = "";
+  document.getElementById("password").value = "";
+  document.getElementById("dashboard").hidden = true;
+  document.getElementById("login").hidden = false;
+}
+</script>
+</body>
+</html>
