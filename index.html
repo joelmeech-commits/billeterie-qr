@@ -1,5 +1,29 @@
 <!doctype html>
 <html lang="fr">
+<style>
+.affiche-accueil {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: black;
+    text-align: center;
+}
+
+.affiche-accueil img {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+}
+
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+</style>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Billetterie QR – Festival Night</title>
@@ -7,6 +31,9 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body>
+<div class="affiche-accueil">
+    <img src="fond-admin.webp" alt="DECEMBER Chill and Grill">
+</div>
 <header><div class="brand">🎟️ FESTIVAL NIGHT</div><nav><a href="#achat">Acheter</a><a href="#verification">Mon ticket</a><a href="#admin">Organisateur</a></nav></header>
 <main>
 <section class="hero"><p class="eyebrow">BILLETTERIE OFFICIELLE</p><h1>Ton entrée.<br><span>Ton QR Code.</span></h1><p>Achetez votre ticket en quelques étapes et présentez votre QR Code à l'entrée.</p><a class="button" href="#achat">Acheter un ticket</a></section>
