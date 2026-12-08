@@ -1,5 +1,13 @@
+
 <!doctype html>
 <html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billetterie QR – Festival Night</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/html5-qrcode"></script>
+
 <style>
 .affiche-accueil {
     width: 100% !important;
@@ -24,35 +32,74 @@ body {
     padding: 0 !important;
 }
 </style>
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Billetterie QR – Festival Night</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://unpkg.com/html5-qrcode"></script>
 </head>
+
 <body>
+
 <div class="affiche-accueil">
     <img src="fond-admin.jpg.jpg" alt="DECEMBER Chill and Grill">
 </div>
-<header><div class="brand">🎟️ FESTIVAL NIGHT</div><nav><a href="#achat">Acheter</a><a href="#verification">Mon ticket</a><a href="#admin">Organisateur</a></nav></header>
+
+<header>
+    <div class="brand">🎟️ FESTIVAL NIGHT</div>
+    <nav>
+        <a href="#achat">Acheter</a>
+        <a href="#verification">Mon ticket</a>
+    </nav>
+</header>
+
 <main>
-<section class="hero"><p class="eyebrow">BILLETTERIE OFFICIELLE</p><h1>Ton entrée.<br><span>Ton QR Code.</span></h1><p>Achetez votre ticket en quelques étapes et présentez votre QR Code à l'entrée.</p><a class="button" href="#achat">Acheter un ticket</a></section>
-<section class="panel" id="achat"><h2>Acheter un ticket</h2><p class="muted">Remplissez vos informations. Le ticket sera activé après vérification du paiement.</p>
-<form id="buyForm">
-<label>Nom complet<input name="name" required maxlength="80" placeholder="Ex. Kossi A." /></label>
-<label>Numéro de téléphone<input name="phone" required placeholder="Votre numéro Mobile Money" /></label>
-<label>Moyen de paiement<select name="provider" required><option value="TMoney">TMoney</option><option value="Flooz">Flooz</option></select></label>
-<button class="button" type="submit">Continuer</button>
-</form><div id="buyResult" class="notice hidden"></div></section>
 
-<section class="panel" id="verification"><h2>Consulter mon ticket</h2><form id="lookupForm" class="inline"><input name="id" required placeholder="Identifiant reçu après la demande"><button class="button" type="submit">Consulter</button></form><div id="ticketResult"></div></section>
-
-<section class="panel" id="admin"><h2>Espace organisateur</h2><p class="muted">Réservé à l'équipe de contrôle. Le mot de passe est défini sur le serveur.</p>
-<label>Mot de passe administrateur<input id="adminPassword" type="password" placeholder="Mot de passe"></label>
-<div class="actions"><button class="button secondary" id="loadTickets">Afficher les tickets</button><button class="button secondary" id="startScan">Ouvrir le scanner</button></div>
-<div id="reader"></div><div id="scanResult" class="notice"></div><div id="ticketList"></div>
+<section class="hero">
+    <p class="eyebrow">BILLETTERIE OFFICIELLE</p>
+    <h1>Ton entrée.<br><span>Ton QR Code.</span></h1>
+    <p>Achetez votre ticket en quelques étapes et présentez votre QR Code à l'entrée.</p>
+    <a class="button" href="#achat">Acheter un ticket</a>
 </section>
+
+<section class="panel" id="achat">
+    <h2>Acheter un ticket</h2>
+    <p class="muted">Remplissez vos informations. Le ticket sera activé après vérification du paiement.</p>
+
+    <form id="buyForm">
+        <label>Nom complet
+            <input name="name" required maxlength="80" placeholder="Ex. Kossi A." />
+        </label>
+
+        <label>Numéro de téléphone
+            <input name="phone" required placeholder="Votre numéro Mobile Money" />
+        </label>
+
+        <label>Moyen de paiement
+            <select name="provider" required>
+                <option value="TMoney">TMoney</option>
+                <option value="Flooz">Flooz</option>
+            </select>
+        </label>
+
+        <button class="button" type="submit">Continuer</button>
+    </form>
+
+    <div id="buyResult" class="notice hidden"></div>
+</section>
+
+<section class="panel" id="verification">
+    <h2>Consulter mon ticket</h2>
+
+    <form id="lookupForm" class="inline">
+        <input name="id" required placeholder="Identifiant reçu après la demande">
+        <button class="button" type="submit">Consulter</button>
+    </form>
+
+    <div id="ticketResult"></div>
+</section>
+
 </main>
-<footer>Billetterie de démonstration · Paiements à confirmer par l'organisateur</footer>
+
+<footer>
+    Billetterie de démonstration · Paiements à confirmer par l'organisateur
+</footer>
+
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
