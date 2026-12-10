@@ -1,0 +1,38 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administration - DECEMBER</title><script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(#000d,#000e),url("fond-admin.jpg.webp") center/cover fixed;margin:0;padding:25px 15px;color:white;min-height:100vh}
+.container{max-width:1200px;margin:auto}h1,h2{color:#e8ad45}.card{background:#141414f0;border:1px solid #e8ad4559;padding:22px;border-radius:16px;margin-bottom:22px;box-shadow:0 8px 25px #0008}
+input{padding:12px;border:1px solid #555;border-radius:8px;width:100%;max-width:420px;margin:8px 0;background:#292929;color:white}
+button,.btn{padding:11px 16px;border:0;border-radius:8px;background:linear-gradient(135deg,#f5c46c,#bd791d);color:#17110a;font-weight:bold;cursor:pointer;margin:5px}
+table{width:100%;border-collapse:collapse;min-width:900px;font-size:13px}td,th{padding:11px;border-bottom:1px solid #444;text-align:left}th{color:#e8ad45;background:#292929}.table-wrap{overflow-x:auto}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.stat{background:#222;border:1px solid #a8752d;padding:16px;border-radius:12px}.stat h3{color:#e8ad45;font-size:14px}.stat strong{font-size:25px}#reader{max-width:450px;background:white;padding:10px;border-radius:10px}#message,#scanResult{color:#e8ad45}[hidden],.hidden{display:none!important}.actions button{white-space:nowrap}
+</style></head><body><div class="container"><h1>Administration</h1><p>Gestion des commandes, preuves de paiement et tickets</p>
+<div class="card" id="login"><h2>Connexion organisateur</h2><form id="loginForm"><input id="password" type="password" placeholder="Mot de passe administrateur" required><br><button>Se connecter</button></form><p id="message"></p></div>
+<div id="dashboard" hidden>
+<div class="card"><h2>Tableau de bord</h2><div class="stats">
+<div class="stat"><h3>Tickets confirmés</h3><strong id="sold">0</strong></div><div class="stat"><h3>Preuves en attente</h3><strong id="pending">0</strong></div><div class="stat"><h3>Recettes confirmées</h3><strong id="revenue">0 FCFA</strong></div></div>
+<button id="refresh">Actualiser</button><button id="logout">Déconnexion</button></div>
+<div class="card"><h2>Paiements à vérifier</h2><p>Vérifie le SMS et le compte marchand avant de confirmer.</p><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Référence</th><th>Montant</th><th>Opérateur</th><th>Nom du payeur</th><th>Numéro payeur</th><th>Transaction SMS</th><th>Preuve envoyée</th><th>Action</th></tr></thead><tbody id="proofs"></tbody></table></div></div>
+<div class="card"><h2>Tous les tickets</h2><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Code</th><th>Opérateur</th><th>Statut</th></tr></thead><tbody id="tickets"></tbody></table></div></div>
+<div class="card"><h2>Scanner les tickets</h2><button id="startScanner">Ouvrir la caméra</button><div id="reader"></div><p id="scanResult"></p></div>
+<div class="card"><h2>Journal des actions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Commande</th><th>Action</th><th>Détails</th></tr></thead><tbody id="audit"></tbody></table></div></div>
+</div></div>
+<script>
+let scanner=null;
+const $=s=>document.querySelector(s);
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Erreur serveur");return d}
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#login").hidden=true;$("#dashboard").hidden=false;loadTickets()}catch(err){$("#message").textContent=err.message}});
+function cell(tr,value){const td=document.createElement("td");td.textContent=value??"";tr.appendChild(td);return td}
+async function loadTickets(){try{
+const data=await api("/api/admin/tickets");
+const sold=data.filter(t=>["confirme","utilise"].includes(t.status));$("#sold").textContent=sold.length;$("#pending").textContent=data.filter(t=>t.status==="preuve_envoyee").length;$("#revenue").textContent=sold.reduce((a,t)=>a+Number(t.amount),0).toLocaleString("fr-FR")+" FCFA";
+const p=$("#proofs");p.replaceChildren();
+data.filter(t=>t.status==="preuve_envoyee").forEach(t=>{const tr=document.createElement("tr");cell(tr,t.name);cell(tr,t.id);cell(tr,Number(t.amount).toLocaleString("fr-FR")+" FCFA");cell(tr,t.provider);cell(tr,t.payer_name);cell(tr,t.payer_phone);cell(tr,t.transaction_id);cell(tr,t.proof_submitted_at);const td=cell(tr,"");td.className="actions";const yes=document.createElement("button");yes.textContent="Confirmer";yes.onclick=()=>act(t.id,"confirm");const no=document.createElement("button");no.textContent="Rejeter";no.onclick=()=>act(t.id,"reject");td.append(yes,no);p.append(tr)});
+const all=$("#tickets");all.replaceChildren();data.forEach(t=>{const tr=document.createElement("tr");[t.name,t.phone,t.code,t.provider,t.status].forEach(v=>cell(tr,v));all.append(tr)});
+const logs=await api("/api/admin/audit");const a=$("#audit");a.replaceChildren();logs.forEach(x=>{const tr=document.createElement("tr");[x.created_at,x.ticket_id,x.action,x.details].forEach(v=>cell(tr,v));a.append(tr)});
+}catch(err){alert(err.message);}}
+async function act(id,action){if(!confirm(action==="confirm"?"As-tu vérifié le paiement dans le compte marchand ?":"Confirmer le rejet de cette preuve ?"))return;try{const body=action==="reject"?JSON.stringify({reason:"Preuve non validée par l'organisateur."}):undefined;const d=await api(`/api/admin/tickets/${encodeURIComponent(id)}/${action}`,{method:"POST",body});alert(d.message);loadTickets()}catch(e){alert(e.message)}}
+$("#refresh").onclick=loadTickets;
+$("#logout").onclick=async()=>{if(scanner){await scanner.stop().catch(()=>{});scanner=null}await api("/api/admin/logout",{method:"POST"});$("#dashboard").hidden=true;$("#login").hidden=false;$("#password").value=""};
+$("#startScanner").onclick=async()=>{if(scanner)return;scanner=new Html5Qrcode("reader");try{await scanner.start({facingMode:"environment"},{fps:10,qrbox:230},async decoded=>{await scanner.stop();scanner=null;try{const r=await api("/api/scan",{method:"POST",body:JSON.stringify({ticketId:decoded})});$("#scanResult").textContent="ENTRÉE AUTORISÉE : "+r.name;loadTickets()}catch(e){$("#scanResult").textContent="ENTRÉE REFUSÉE : "+e.message}})}catch(e){scanner=null;alert("Impossible d'ouvrir la caméra : "+e)}};
+</script></body></html>
